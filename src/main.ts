@@ -2,6 +2,8 @@ import { blank, canvas2D, composite, fill, grow, palette, setPixel, starter, ton
 import { surface } from './normal'
 import { Lighting } from './lighting'
 import { exportProject } from './export'
+import { bindLocale } from './locale'
+import { english } from './copy'
 import './style.css'
 
 const icons = {
@@ -38,7 +40,7 @@ app.innerHTML=`
     <div class="brand"><div class="brand-icon">${icon('logo',23)}</div><div>LumaSprite <span>Studio</span></div></div>
     <div class="top-actions"><button id="import" class="button">${icon('import',16)} PNG yükle</button>
       <input id="file" type="file" accept="image/png,.png" hidden>
-      <button id="export" class="button primary">${icon('export',16)} ZIP dışa aktar</button></div>
+      <button id="export" class="button primary">${icon('export',16)} ZIP dışa aktar</button><div class="language-switch" role="group" aria-label="Dil seçimi"><button type="button" data-language="tr" lang="tr">Türkçe</button><button type="button" data-language="en" lang="en">English</button></div></div>
   </header>
   <main>
     <div class="project-bar"><div><h1>Sprite çalışma alanı</h1><p id="project-description">Kristal · 48 × 48 px</p></div>
@@ -137,7 +139,10 @@ const layers=get('layers')
 let project=starter()
 let frame=0
 let layer=1
-let projectName='Kristal'
+let projectName={value:'Kristal',local:true}
+let statusMessage=''
+const t=(value:string)=>document.documentElement.lang==='en' ? english[value]??value : value
+const isEnglish=()=>document.documentElement.lang==='en'
 let playback=-1
 let playbackStart=0
 let playbackRequest=0
@@ -158,14 +163,14 @@ let lastY=0
 let beforeStroke:Snapshot|undefined
 let changed=false
 
-type Snapshot={project:Project; frame:number; layer:number; projectName:string}
+type Snapshot={project:Project; frame:number; layer:number; projectName:{value:string;local:boolean}}
 const undo:Snapshot[]=[]
 const redo:Snapshot[]=[]
 const projectBytes=(width=project.width,height=project.height,frames=project.frames.length,layers=project.layers.length)=>width*height*frames*layers*4
 const historyLimit=48*1024*1024
 const projectLimit=24*1024*1024
 
-function say(message:string){status.textContent=message}
+function say(message:string){statusMessage=message;status.textContent=t(message)}
 function snapshot():Snapshot {
   return { project:structuredClone(project), frame, layer, projectName }
 }
@@ -209,7 +214,7 @@ function setupLighting() {
     lighting=undefined
     say(error instanceof Error?error.message:'WebGL2 başlatılamadı.')
   }
-  get('gl-label').textContent=lighting?'WEBGL2':'ÇEVRİMDIŞI'
+  get('gl-label').textContent=lighting?'WEBGL2':t('ÇEVRİMDIŞI')
 }
 function currentSettings(){
   return {depth:number('depth'),softness:number('softness'),sharpness:number('sharpness')/100}
@@ -224,7 +229,7 @@ function setMode(normal:boolean){
   glCanvas.hidden=normal
   normalCanvas.hidden=!normal
   get('light-target').hidden=normal || !lighting
-  get('preview-hint').textContent=normal?'Teğet uzayı normal haritası · +Y yukarı':lighting?'Işığı taşımak için önizlemede gezdir.':'Bu tarayıcıda WebGL2 kullanılamıyor.'
+  get('preview-hint').textContent=t(normal?'Teğet uzayı normal haritası · +Y yukarı':lighting?'Işığı taşımak için önizlemede gezdir.':'Bu tarayıcıda WebGL2 kullanılamıyor.')
 }
 function drawLight(){
   const target=get('light-target')
@@ -267,17 +272,18 @@ function renderLayers(){
   layers.replaceChildren()
   for(let index=project.layers.length-1; index>=0; index--){
     const info=project.layers[index]
+    const name=info.builtin ? (info.name.startsWith('Katman ') && isEnglish() ? info.name.replace('Katman ', 'Layer ') : t(info.name)) : info.name
     const item=document.createElement('div')
     item.className='layer-row'+(layer===index?' selected':'')
     const visibility=document.createElement('button')
     visibility.className='icon-button'
     visibility.innerHTML=icon(info.visible?'eye':'hidden',15)
-    visibility.setAttribute('aria-label',info.name+' görünürlüğü')
+    visibility.setAttribute('aria-label',name+(isEnglish()?' visibility':' görünürlüğü'))
     visibility.setAttribute('aria-pressed',String(info.visible))
     visibility.onclick=()=>mutate(()=>{info.visible=!info.visible})
     const select=document.createElement('button')
     select.className='layer-select'
-    select.textContent=info.name
+    select.textContent=name
     select.setAttribute('aria-pressed',String(layer===index))
     select.onclick=()=>{finishStroke();layer=index;renderLayers()}
     item.append(visibility,select)
@@ -288,8 +294,9 @@ function markFrame(){
   for(const button of stages.querySelectorAll<HTMLButtonElement>('button')){
     button.classList.toggle('current',Number(button.dataset.frame)===activeFrame())
     button.setAttribute('aria-pressed',String(Number(button.dataset.frame)===frame))
+    button.setAttribute('aria-label',(isEnglish()?'Frame ':'Kare ')+(Number(button.dataset.frame)+1))
   }
-  get('frame-caption').textContent='Kare '+String(activeFrame()+1).padStart(2,'0')+' / '+String(project.frames.length).padStart(2,'0')
+  get('frame-caption').textContent=(isEnglish()?'Frame ':'Kare ')+String(activeFrame()+1).padStart(2,'0')+' / '+String(project.frames.length).padStart(2,'0')
   duration.value=String(project.frames[frame].duration)
 }
 function renderFrames(){
@@ -305,7 +312,6 @@ function renderFrames(){
     const item=document.createElement('button')
     item.dataset.frame=String(index)
     item.className='frame'
-    item.setAttribute('aria-label','Kare '+(index+1))
     const label=document.createElement('span')
     label.textContent=String(index+1).padStart(2,'0')
     item.append(image,label)
@@ -317,7 +323,7 @@ function renderFrames(){
 }
 
 function updateControls(){
-  get('project-description').textContent=projectName+' · '+project.width+' × '+project.height+' px'
+  get('project-description').textContent=(projectName.local?t(projectName.value):projectName.value)+' · '+project.width+' × '+project.height+' px'
   get('dimensions').textContent=project.width+' × '+project.height+' px'
   get('layer-add').disabled=project.layers.length>=16 || projectBytes(project.width,project.height,project.frames.length,project.layers.length+1)>projectLimit
   get('layer-remove').disabled=project.layers.length===1
@@ -337,14 +343,18 @@ function addFrame(copy:boolean){
   })
   requestAnimationFrame(()=>stages.querySelector('.current')?.scrollIntoView({block:'nearest',inline:'nearest'}))
 }
+function updatePlayLabel(){
+  const label=t(playback<0?'Animasyonu oynat (Space)':'Animasyonu duraklat (Space)')
+  get('play').setAttribute('aria-label',label)
+  get('play').title=label
+}
 function stop(){
   if(playback<0) return
   playback=-1
   cancelAnimationFrame(playbackRequest)
   get('play').innerHTML=icon('play')
   get('play').setAttribute('aria-pressed','false')
-  get('play').setAttribute('aria-label','Animasyonu oynat (Space)')
-  get('play').title='Animasyonu oynat (Space)'
+  updatePlayLabel()
   markFrame()
   queue()
 }
@@ -367,8 +377,7 @@ function play(){
   playbackStart=performance.now()
   get('play').innerHTML=icon('pause')
   get('play').setAttribute('aria-pressed','true')
-  get('play').setAttribute('aria-label','Animasyonu duraklat (Space)')
-  get('play').title='Animasyonu duraklat (Space)'
+  updatePlayLabel()
   playbackRequest=requestAnimationFrame(animate)
 }
 
@@ -456,7 +465,7 @@ get('light-stage').addEventListener('pointermove',event=>{
   lightY=(event.clientY-rect.top)/rect.height
   drawLight()
 })
-glCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lighting=undefined;get('gl-label').textContent='ÇEVRİMDIŞI';setMode(normalMode)})
+glCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lighting=undefined;get('gl-label').textContent=t('ÇEVRİMDIŞI');setMode(normalMode)})
 glCanvas.addEventListener('webglcontextrestored',()=>{setupLighting();setMode(normalMode);queue()})
 
 for(const id of ['depth','softness','sharpness','elevation','specular']){
@@ -492,7 +501,7 @@ duration.onchange=()=>{
   else duration.value=String(value)
 }
 get('layer-add').onclick=()=>mutate(()=>{
-  project.layers.push({name:'Katman '+(project.layers.length+1),visible:true})
+  project.layers.push({name:'Katman '+(project.layers.length+1),visible:true,builtin:true})
   for(const item of project.frames) item.pixels.push(blank(project))
   layer=project.layers.length-1
 })
@@ -511,10 +520,10 @@ get('new-form').onsubmit=event=>{
   mutate(()=>{
     const width=number('new-width')
     const height=number('new-height')
-    project={width,height,layers:[{name:'Katman 1',visible:true}],frames:[{duration:125,pixels:[blank({width,height})]}]}
+    project={width,height,layers:[{name:'Katman 1',visible:true,builtin:true}],frames:[{duration:125,pixels:[blank({width,height})]}]}
     frame=0
     layer=0
-    projectName='Adsız sprite'
+    projectName={value:'Adsız sprite',local:true}
   })
   newDialog.close()
   say('Yeni çalışma oluşturuldu.')
@@ -544,7 +553,7 @@ file.onchange=async ()=>{
         imported.ctx.drawImage(image,0,0)
         layer=project.layers.length-1
         project.frames[frame].pixels[layer]=imported.ctx.getImageData(0,0,width,height).data
-        projectName=name
+        projectName={value:name,local:false}
       })
       say('PNG, seçili kareye yeni katman olarak eklendi.')
     } finally {image.close()}
@@ -589,8 +598,14 @@ window.addEventListener('keydown',event=>{
 })
 
 setupLighting()
-setMode(false)
-updateControls()
+bindLocale(app,english,'lumasprite-studio:language',()=>{
+  setMode(normalMode)
+  updateControls()
+  markFrame()
+  updatePlayLabel()
+  get('gl-label').textContent=lighting?'WEBGL2':t('ÇEVRİMDIŞI')
+  say(statusMessage)
+})
 queue(true)
 
 

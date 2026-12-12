@@ -1,4 +1,4 @@
-export type Layer = { name: string; visible: boolean }
+export type Layer = { name: string; visible: boolean; builtin?: boolean }
 export type Frame = { duration: number; pixels: Uint8ClampedArray<ArrayBuffer>[] }
 export type Project = { width: number; height: number; layers: Layer[]; frames: Frame[] }
 export type Tone = readonly [number, number, number, number]
@@ -84,7 +84,7 @@ export function grow(project: Project, width: number, height: number) {
 }
 
 export function starter(): Project {
-  const project: Project = { width: 48, height: 48, layers: [{ name: 'Kristal', visible: true }, { name: 'Parıltı', visible: true }], frames: [] }
+  const project: Project = { width: 48, height: 48, layers: [{ name: 'Kristal', visible: true, builtin: true }, { name: 'Parıltı', visible: true, builtin: true }], frames: [] }
   const rock = blank(project)
   const colors = ['#21182e','#513050','#824a69','#b45564','#e97866','#ffa15b','#ffcc79','#fff2bb'].map(tone)
   for (let y = 7; y <= 40; y++) {
