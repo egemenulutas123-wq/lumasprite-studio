@@ -1,5 +1,8 @@
 # LumaSprite Studio
 
+**[Canlı demoyu aç](https://lumasprite-studio.vercel.app)**
+
+
 **Piksel çiz, kareleri canlandır ve sprite’ını hareketli ışık altında dene.**
 
 LumaSprite Studio, tarayıcıda çalışan bir 2D piksel editörü ve normal harita stüdyosu. Bir sprite’ı katmanlar halinde çizebilir veya PNG olarak içe aktarabilir, kare animasyonu oluşturabilir ve sonuçları oyun projelerinde kullanılabilecek bir atlas paketi olarak dışa aktarabilirsin.
@@ -103,4 +106,3 @@ npm run test:browser
 ```
 
 Tarayıcı testi, üretim derlemesini yerel bir sunucudan açar ve geçici bir Chrome profili kullanır. Chrome farklı konumdaysa `CHROME_PATH` ortam değişkenini ayarla. Testler, WebGL2 gölge ve parlamayı, Sobel ayarlarını, çizim araçlarını ve geçmişi, oynatmayı, PNG içe aktarmayı, ZIP içeriğini ve dar ekran yerleşimini kapsar.
-
