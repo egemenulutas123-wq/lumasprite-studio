@@ -4,6 +4,8 @@
 
 `main` dalına yapılan her push, Vercel üzerinden mevcut canlı demo adresine otomatik olarak dağıtılır.
 
+[Proje portföyünü aç ↗](https://egemen-portfoy.vercel.app)
+
 **Piksel çiz, kareleri canlandır ve sprite’ını hareketli ışık altında dene.**
 
 LumaSprite Studio, tarayıcıda çalışan bir 2D piksel editörü ve normal harita stüdyosu. Bir sprite’ı katmanlar halinde çizebilir veya PNG olarak içe aktarabilir, kare animasyonu oluşturabilir ve sonuçları oyun projelerinde kullanılabilecek bir atlas paketi olarak dışa aktarabilirsin.
