@@ -1,7 +1,8 @@
 # LumaSprite Studio
 
-**[Canlı demoyu aç](https://lumasprite-studio.vercel.app)**
+[![Canlı demo · Vercel](https://img.shields.io/badge/Canl%C4%B1%20demo-Vercel-171717?style=for-the-badge&logo=vercel&logoColor=white)](https://lumasprite-studio.vercel.app)
 
+`main` dalına yapılan her push, Vercel üzerinden mevcut canlı demo adresine otomatik olarak dağıtılır.
 
 **Piksel çiz, kareleri canlandır ve sprite’ını hareketli ışık altında dene.**
 
